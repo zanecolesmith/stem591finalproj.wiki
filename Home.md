@@ -6,12 +6,13 @@ output: html_document
 ---
 ## 0. Load Fonts and Packages
 
-```{r setup, include=FALSE}
+```{r}
 knitr::opts_chunk$set(echo = TRUE)
+knitr::opts_chunk$set(warning = FALSE, message = FALSE) 
+
 # Load Libraries
 library(tidyverse)
 library(ggdark)
-#library(stringr)
 library(patchwork)
 library(extrafont)
 library(sf)
@@ -19,9 +20,9 @@ library(rgdal)
 library(terra)
 library(tmap)
 library(basemaps)
-#library(osmdata)
+# library(osmdata)
 library(ggmap)
-#devtools::install_github("katiejolly/nationalparkcolors")
+# devtools::install_github("katiejolly/nationalparkcolors")
 library(nationalparkcolors)
 library(tidyterra)
 library(utils)
@@ -29,17 +30,17 @@ library(rgdal)
 library(crayon)
 library(viridis)
 library(png)
+library(ggimage)
+library(cowplot)
 
 # Load Colors Palette from `nationalparkcolors`
 pal <- park_palette("SmokyMountains")
 glimpse(pal) #view hexcodes for park colors here!
 
-?park_palette
-
 # Load Fonts
-#font_import() # required on first use
-loadfonts() # load in fonts
-#fonts() #explore fonts
+# font_import() # required on first use
+# loadfonts() # load in fonts
+# fonts() #explore fonts
 ```
 
 ## 1. Dataset Information
@@ -48,7 +49,7 @@ loadfonts() # load in fonts
 
 ## 2. Dataset Load-in & Exploration
 
-```{r, include=FALSE}
+```{r, echo = FALSE}
 # Load in ash occurrence data.
 GRSM_ash <- read.csv("C:/Users/zaerr/Desktop/STEM591/Final Project/GRSM_ash_occurences_STEM591_finalproject - Sheet1.csv")
 head(GRSM_ash, n = 5) # I have explored this data further using glimpse(), View(), etc. as well, but wanted to avoid printing walls of text in this rendered document. 
@@ -173,6 +174,7 @@ GRSM_roads_reprojected <- terra::project(GRSM_roads, "EPSG:3857")
 
 ## DEPRECATED: Create a Bounding Box Manually for `osmdata`
 This section is retained as evidence of troubleshooting and for future projects, but was ultimately not necessary.
+
 ```{r}
 #Create an object with the boundary extent. First, view the desired extent.
 ext(GRSM_border_cropped_reprojected) 
@@ -185,8 +187,8 @@ bounding_box <- data.frame(min = as.numeric(-84.0138923193672), max = as.numeric
 #Add rownames
 rownames(bounding_box) <- c("x", "y")
 bounding_box # check to see if it worked. Check!
-plot(bounding_box) # plot it just to double check
-View(bounding_box) # View to make sure the data frame row/col names are classified properly.
+#plot(bounding_box) # plot it just to double check
+#View(bounding_box) # View to make sure the data frame row/col names are classified properly.
 class(bounding_box) # Our data is currently a dataframe and must be made a matrix.
 bounding_box <- as.matrix(bounding_box) # This object is ready to use with the osmdata package and is a manual replacement for the getbb() function for places other than cities.
 ```
@@ -213,8 +215,12 @@ get_png <- function(filename) {
 }
 
 # Download NPS Logo from: https://en.wikipedia.org/wiki/File:Logo_of_the_United_States_National_Park_Service.svg
-NPS_logo <- readPNG("H:/My Drive/Graduate Classes/Spring 2023/STEM591 - Visualizations in R/STEM591/Final Project/NPS_logo.png")
-View(NPS_logo)
+NPS_logo <- png::readPNG("H:/My Drive/Graduate Classes/Spring 2023/STEM591 - Visualizations in R/STEM591/Final Project/NPS_logo.png")
+class(NPS_logo) #check that it is indeed an image.
+
+# Read in Legend Images:
+GRSM_ash_map_legend <- png::readPNG("H:/My Drive/Graduate Classes/Spring 2023/STEM591 - Visualizations in R/STEM591/Final Project/GRSM_ash_map_legend.png")
+
 # Create an italic and bold 'crayon' object for the map title.
 bolditalic <- bold $ italic
 
@@ -225,45 +231,46 @@ View(green_ash_presences)
 
 # Visualizations
 
-## 4a. Creating a custon legend
-```{r}
-
-```
-
-## 4b. Plotting the Map
+## 4. Plotting the Map
 
 ```{r}
+GRSM_ash_map <-
 ggplot() +
   basemap_gglayer(GRSM_border_cropped_reprojected, map_service = "osm_stamen", map_type = "terrain_bg") +
   scale_fill_identity() +
   coord_sf() +
-  geom_sf(data = GRSM_border_cropped_reprojected, fill = "#CFA3EE", alpha = 0.1) +
+  geom_sf(data = GRSM_border_cropped_reprojected, fill = "#CFA3EE", alpha = 0.15) +
   geom_sf(data = GRSM_roads, color = "black", alpha = 1, linewidth = 0.6) + # create a line background. Order matters!
-  geom_sf(data = GRSM_roads, color = "gray90", alpha = 1, linewidth = 0.3) + #creates an overlaid line to improve contrast
+  geom_sf(data = GRSM_roads, color = "gray85", alpha = 1, linewidth = 0.3) + #creates an overlaid line to improve contrast
   geom_sf(data = GRSM_trails_reprojected, color = "black", alpha = 0.8, linewidth = 0.6) + # create a line background. Order matters!
   geom_sf(data = GRSM_trails_reprojected, aes(fill =, color = COUNTY), show.legend = "line", color = "#D58A60", alpha = 0.8, linewidth = 0.3) + #creates an overlaid line for 3D effect
-  geom_sf(data = white_ash_presences, color = "black", shape = 21, size = 0.8) +
-  geom_spatvector(data = white_ash_presences, color = "#197391", size = 0.4) +
-  geom_sf(data = green_ash_presences, color = "black", shape = 21, size = 0.8) +
-  geom_sf(data = green_ash_presences, color = "#548F01", size = 0.4) +
+  geom_sf(data = white_ash_presences, color = "black", shape = 22, size = 0.7) +
+  geom_spatvector(data = white_ash_presences, color = "#197391", shape = 15, size = 0.4) +
+  geom_sf(data = green_ash_presences, color = "black", shape = 22, size = 0.8) +
+  geom_sf(data = green_ash_presences, color = "#548F01", shape = 15, size = 0.4) +
   labs(title = expression(paste("\n", bold("Regional Distribution of Ash ("), bolditalic("Fraxinus"), bold(" spp.)"))),
        subtitle = "in the Great Smoky Mountains National Park",
-       caption = c("\nData Source: NPS DataStore", "White Ash:       Roads:    \nGreen Ash:      Trails:")) +
+       caption = c("\n \n Data Source: NPS DataStore          \n")) +
   dark_theme_gray(base_family = "Bahnschrift", base_size = 12) + #when using a dark theme, theming MUST come after the ggdark command.
   theme(plot.title = element_text(hjust = 0.5, size = 16, face = "bold", color = "white"),
         plot.subtitle = element_text(hjust = 0.5, size = 14, color = "white"),
-        plot.caption = element_text(color = "white", size = 10, hjust = c(1,0), face = "bold"),
-        plot.background = element_rect(fill = "gray13"),
+        plot.caption = element_text(color = "white", size = 10, hjust = 1),
+        plot.background = element_rect(fill = "#151515"),
         panel.grid.major = element_blank(),
         panel.grid.minor = element_blank(),
-        panel.background = element_rect(fill = "gray13"),
+        panel.background = element_rect(fill = "#151515"),
         panel.border = element_blank(),
         panel.grid = element_blank(),
         axis.title = element_blank(),
         axis.ticks = element_blank(),
         axis.text = element_blank())
 
-ggsave("test_GRSM_ash_map.png", plot = last_plot(), width = 4500, height = 2800, dpi = 600, units = "px")
+ggdraw(GRSM_ash_map) +
+  draw_image(NPS_logo, x = 0.885, y = 0.315, hjust = 1, vjust = 1, width = 0.05, height = 0.1) +
+  draw_image(GRSM_ash_map_legend, x = 0.403, y = 0.195, hjust = 1, vjust = 1, width = 0.41, height = 0.215) 
+
+
+ggsave("GRSM_ash_map.png", plot = last_plot(), width = 4500, height = 2800, dpi = 600, units = "px")
 ```
 
 ## 5. Plot of Ash Across Elevation in the Great Smoky Mountains National Park
@@ -286,8 +293,8 @@ GRSM_ash_elevation %>%
         axis.title = element_text(size = 13),
         axis.text = element_text(size = 12, color = "gray80"),
         axis.text.x = element_text(face = "italic"),
-        panel.background = element_rect(fill = "gray13"),
-        plot.background = element_rect(fill = "gray13"),
+        panel.background = element_rect(fill = "#151515"),
+        plot.background = element_rect(fill = "#151515"),
         axis.ticks = element_blank(),
         panel.grid.major = element_line(color = "gray60", size = 0.5),
         panel.grid.major.x = element_blank(),
@@ -318,7 +325,7 @@ green_ash_trail_plot <-
         axis.title = element_text(size = 13),
         axis.title.y = element_blank(),
         axis.text = element_text(size = 12, color = "gray80"),
-        panel.background = element_rect(fill = "gray13"),
+        panel.background = element_rect(fill = "#151515"),
         axis.ticks = element_blank(),
         panel.grid.major = element_line(color = "gray60", size = 0.5),
         panel.grid.major.x = element_blank(),
@@ -341,7 +348,7 @@ white_ash_trail_plot <-
         axis.title = element_text(size = 13),
         axis.title.y = element_blank(),
         axis.text = element_text(size = 12, color = "gray80"),
-        panel.background = element_rect(fill = "gray13"),
+        panel.background = element_rect(fill = "#151515"),
         axis.ticks = element_blank(),
         panel.grid.major = element_line(color = "gray60", size = 0.5),
         panel.grid.major.x = element_blank(),
@@ -349,13 +356,16 @@ white_ash_trail_plot <-
         plot.background = element_blank())
 
 # Create the combined plot using patchwork. 
+combined_ash_trail_plot <-
 green_ash_trail_plot + white_ash_trail_plot + 
     plot_layout(ncol = 1) +
     plot_annotation(title = "\n Top Ten Trails to Find Ash Trees",
                     subtitle = "in the Great Smoky Mountains National Park",
-    theme = theme(plot.background = element_rect(fill = "gray13"),
+    theme = theme(plot.background = element_rect(fill = "#151515"),
                   plot.title = element_text(size = 18, color = "gray85", hjust = 0.5, face = "bold"),
                   plot.subtitle = element_text(size = 18, color = "gray85", hjust = 0.5)))
+
+combined_ash_trail_plot # ggsave will correct the dimensions of this plot
 
 ggsave("top10_ash_trails.png", plot = last_plot(), width = 4000, height = 5000, dpi = 600, units = "px")
   
