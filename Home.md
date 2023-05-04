@@ -267,7 +267,7 @@ ggplot() +
 
 ggdraw(GRSM_ash_map) +
   draw_image(NPS_logo, x = 0.885, y = 0.315, hjust = 1, vjust = 1, width = 0.05, height = 0.1) +
-  draw_image(GRSM_ash_map_legend, x = 0.403, y = 0.195, hjust = 1, vjust = 1, width = 0.41, height = 0.215) 
+  draw_image(GRSM_ash_map_legend, x = 0.34, y = 0.202, hjust = 1, vjust = 1, width = 0.26, height = 0.2) 
 
 
 ggsave("GRSM_ash_map.png", plot = last_plot(), width = 4500, height = 2800, dpi = 600, units = "px")
